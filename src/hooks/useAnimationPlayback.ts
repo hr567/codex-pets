@@ -48,7 +48,7 @@ export function useAnimationPlayback({
   }, [resetKey, version]);
 
   useEffect(() => {
-    if (!isAssetReady) return undefined;
+    if (!isAssetReady || activeState.frames === 1) return undefined;
 
     let animationFrameId = 0;
     clock.current.lastTick = performance.now();

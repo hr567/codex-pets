@@ -13,10 +13,7 @@ repository:
 | `renne/` | Renne | `renne` |
 | `blackmi/` | 黑米 | `blackmi` |
 | `miaomiao/` | 淼淼 | `miaomiao` |
-| `mango/` | 芒狗 | `mangguo` |
-
-The directory key and manifest ID are intentionally separate, so the `mango/`
-package keeps its existing `mangguo` identity.
+| `mango/` | 芒狗 | `mango` |
 
 ## Run the preview
 
@@ -94,9 +91,13 @@ Supported contracts:
 
 - v1 or a missing `spriteVersionNumber`: 1536 × 1872, 8 × 9 grid.
 - v2 with `spriteVersionNumber: 2`: 1536 × 2288, 8 × 11 grid.
+- v3 with `spriteVersionNumber: 3`: 1536 × 3536, 8 × 17 grid.
 
-Every included package uses the v2 contract: an `8 × 11` transparent WebP atlas
-with `192 × 208` cells, for a final size of `1536 × 2288`.
+Every included package uses a transparent, static, lossless v3 WebP atlas with
+`192 × 208` cells. Each of the 15 animated actions uses four frames. The preview
+uses the desktop hatch-pet playback timings, including the 6.6-second idle cycle.
+**Look forward** holds the neutral pose. **Look 360°** plays the 16 gaze poses
+at 160 ms per heading and displays the angle clockwise from straight up.
 
 ## Repository layout
 
@@ -111,18 +112,21 @@ with `192 × 208` cells, for a final size of `1536 × 2288`.
 pnpm and `pnpm-lock.yaml` are the supported install and CI path. Local build
 output can be regenerated with `pnpm run build`.
 
-## Included animation states
+## V3 animation layout
 
-- idle
-- running-right
-- running-left
-- waving
-- jumping
-- failed
-- waiting
-- running
-- review
-- 16 clockwise look directions from `000` through `337.5`
+Row and column indices start at zero. All 59 unused cells are transparent.
+
+| Row | Columns | State |
+| --- | --- | --- |
+| 0 | 0–3 | Idle |
+| 0 | 6 | Neutral gaze |
+| 1–2 | 0–3 | Run right, run left |
+| 3–5 | 0–3 | Wave, jump, fail |
+| 6–8 | 0–3 | Wait for input, work (`running`), review |
+| 9–10 | 0–7 | Gaze in 22.5° steps from 0° through 337.5° |
+| 11–12 | 0–3 | Run up, run down |
+| 13–14 | 0–3 | Run up-right, run up-left |
+| 15–16 | 0–3 | Run down-right, run down-left |
 
 ## Source architecture
 

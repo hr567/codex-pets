@@ -43,7 +43,9 @@ export function PetStage({ preview, playbackSpeed, scale, renderingMode }: PetSt
         <LayerCard.Secondary>
           <div className="flex w-full flex-wrap items-center justify-between gap-2">
             <Text as="h2" variant="heading">{manifest.displayName}</Text>
-            <Text variant="secondary">{activeState.label} · {activeState.frames} frames</Text>
+            <Text variant="secondary">
+              {activeState.label} · {activeState.frames === 1 ? 'Still' : `${String(activeState.frames)} frames`}
+            </Text>
           </div>
         </LayerCard.Secondary>
         <LayerCard.Primary>
@@ -68,7 +70,11 @@ export function PetStage({ preview, playbackSpeed, scale, renderingMode }: PetSt
               )}
             </div>
             <div className="flex flex-wrap items-center justify-between gap-4">
-              <Text variant="secondary">{playbackSpeed}× Codex timing</Text>
+              <Text variant="secondary">
+                {activeState.id === 'neutral' ? 'Neutral gaze'
+                  : activeState.id === 'look' ? `${String(activeFrame * 22.5)}° clockwise from up`
+                    : `${String(playbackSpeed)}× Codex timing`}
+              </Text>
               <Text aria-label="Animation frame">{activeFrame + 1} / {activeState.frames}</Text>
             </div>
             <Radio.Group
@@ -81,7 +87,13 @@ export function PetStage({ preview, playbackSpeed, scale, renderingMode }: PetSt
             >
               <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
                 {animationStates.map((state) => (
-                  <Radio.Item key={state.id} value={state.id} label={state.label} />
+                  <Radio.Item
+                    key={state.id}
+                    value={state.id}
+                    label={state.label}
+                    className={state.id === 'look' && manifest.spriteVersionNumber === 3
+                      ? 'sm:col-span-2' : ''}
+                  />
                 ))}
               </div>
             </Radio.Group>

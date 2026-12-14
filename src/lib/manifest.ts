@@ -52,7 +52,7 @@ export function parsePetManifest(value: unknown): PetManifest {
     ? 1
     : value.spriteVersionNumber;
   if (!isSpriteVersionNumber(spriteVersionValue)) {
-    throw new Error('pet.json “spriteVersionNumber” must be 1 or 2 when provided.');
+    throw new Error('pet.json “spriteVersionNumber” must be 1, 2 or 3 when provided.');
   }
 
   if (value.description !== undefined && typeof value.description !== 'string') {

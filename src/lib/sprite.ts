@@ -3,7 +3,7 @@ export const FRAME_HEIGHT = 208;
 
 const LOOK_FRAME_COUNT = 16;
 
-const SUPPORTED_SPRITE_VERSIONS = [1, 2] as const;
+const SUPPORTED_SPRITE_VERSIONS = [1, 2, 3] as const;
 
 export type SpriteVersionNumber = (typeof SUPPORTED_SPRITE_VERSIONS)[number];
 
@@ -17,6 +17,7 @@ interface AnimationStateBase {
 interface RowAnimationState extends AnimationStateBase {
   readonly layout: 'row';
   readonly row: number;
+  readonly startColumn: number;
 }
 
 interface GridAnimationState extends AnimationStateBase {
@@ -39,12 +40,14 @@ function rowAnimation<
   label: string,
   row: number,
   frameDurationsMs: Durations,
+  startColumn = 0,
 ) {
   return {
     id,
     label,
     layout: 'row' as const,
     row,
+    startColumn,
     frames: frameDurationsMs.length,
     frameDurationsMs,
   };
@@ -72,21 +75,47 @@ const STANDARD_ANIMATION_STATES = [
   rowAnimation('review', 'Review', 8, [150, 150, 150, 150, 150, 280]),
 ] as const satisfies NonEmptyAnimationStateDefinitions;
 
-const ANIMATION_STATES = [
+const LOOK_AROUND = {
+  id: 'look',
+  label: 'Look 360°',
+  layout: 'grid',
+  startRow: 9,
+  columns: 8,
+  frames: LOOK_FRAME_COUNT,
+  frameDurationsMs: Array.from({ length: LOOK_FRAME_COUNT }, () => 160),
+} as const satisfies GridAnimationState;
+
+const V2_ANIMATION_STATES = [
   ...STANDARD_ANIMATION_STATES,
-  {
-    id: 'look',
-    label: 'Look 360°',
-    layout: 'grid',
-    startRow: 9,
-    columns: 8,
-    frames: LOOK_FRAME_COUNT,
-    frameDurationsMs: Array.from({ length: LOOK_FRAME_COUNT }, () => 160),
-  },
+  LOOK_AROUND,
 ] as const satisfies NonEmptyAnimationStateDefinitions;
 
-export type AnimationState = (typeof ANIMATION_STATES)[number];
-export type AnimationStateId = (typeof ANIMATION_STATES)[number]['id'];
+// Desktop hatch-pet's preview_pet.py specifies the four-frame V3 timings.
+const RUN_TIMING = [120, 120, 120, 120] as const;
+const V3_ANIMATION_STATES = [
+  rowAnimation('idle', 'Idle', 0, [2010, 990, 1260, 2340]),
+  rowAnimation('waving', 'Waving', 3, [140, 140, 140, 280]),
+  rowAnimation('jumping', 'Jumping', 4, [175, 175, 175, 315]),
+  rowAnimation('failed', 'Failed', 5, [280, 280, 280, 380]),
+  rowAnimation('waiting', 'Waiting', 6, [225, 225, 225, 335]),
+  rowAnimation('running', 'Working', 7, [180, 180, 180, 280]),
+  rowAnimation('review', 'Review', 8, [225, 225, 225, 355]),
+  LOOK_AROUND,
+  rowAnimation('up-left', 'Run up-left', 14, RUN_TIMING),
+  rowAnimation('up', 'Run up', 11, RUN_TIMING),
+  rowAnimation('up-right', 'Run up-right', 13, RUN_TIMING),
+  rowAnimation('running-left', 'Run left', 2, RUN_TIMING),
+  rowAnimation('neutral', 'Look forward', 0, [Infinity], 6),
+  rowAnimation('running-right', 'Run right', 1, RUN_TIMING),
+  rowAnimation('down-left', 'Run down-left', 16, RUN_TIMING),
+  rowAnimation('down', 'Run down', 12, RUN_TIMING),
+  rowAnimation('down-right', 'Run down-right', 15, RUN_TIMING),
+] as const satisfies NonEmptyAnimationStateDefinitions;
+
+export type AnimationState =
+  | (typeof V2_ANIMATION_STATES)[number]
+  | (typeof V3_ANIMATION_STATES)[number];
+export type AnimationStateId = AnimationState['id'];
 export type NonEmptyAnimationStates = readonly [AnimationState, ...AnimationState[]];
 
 export interface AtlasSpec {
@@ -121,7 +150,17 @@ const SPRITE_FORMATS = {
       width: FRAME_WIDTH * 8,
       height: FRAME_HEIGHT * 11,
     },
-    animationStates: ANIMATION_STATES,
+    animationStates: V2_ANIMATION_STATES,
+  },
+  3: {
+    version: 3,
+    atlas: {
+      columns: 8,
+      rows: 17,
+      width: FRAME_WIDTH * 8,
+      height: FRAME_HEIGHT * 17,
+    },
+    animationStates: V3_ANIMATION_STATES,
   },
 } as const satisfies Record<SpriteVersionNumber, SpriteFormat>;
 
@@ -164,7 +203,7 @@ export function getFrameSource(state: AnimationState, frame: number): FrameSourc
   assertFrameInRange(state, frame);
 
   if (state.layout === 'row') {
-    return { column: frame, row: state.row };
+    return { column: state.startColumn + frame, row: state.row };
   }
 
   return {
@@ -202,12 +241,11 @@ export function assertAtlasDimensions(
     return candidateAtlas.width === actual.width && candidateAtlas.height === actual.height;
   });
 
-  if (detectedVersion === 2 && version === 1) {
-    throw new Error('This atlas looks like v2. Add “spriteVersionNumber”: 2 to pet.json.');
-  }
-
-  if (detectedVersion === 1 && version === 2) {
-    throw new Error('This is a 9-row atlas. A v2 Codex Pet requires the complete 11-row atlas.');
+  if (detectedVersion !== undefined) {
+    throw new Error(
+      `This is a v${String(detectedVersion)} atlas. Set “spriteVersionNumber” to `
+        + `${String(detectedVersion)} in pet.json or choose the matching v${String(version)} image.`,
+    );
   }
 
   throw new Error(
