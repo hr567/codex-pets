@@ -4,6 +4,8 @@ node_modules/
 dist/
 .playwright-cli/
 output/
+*.blend[0-9]*
+__pycache__/
 reference/
 server.log
 server.err

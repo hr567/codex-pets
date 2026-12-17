@@ -5,6 +5,12 @@ with TypeScript, React, and [Cloudflare Kumo](https://github.com/cloudflare/kumo
 Open the published preview at
 <https://hr567.github.io/codex-pets/>.
 
+The editable Blender projects include the rigged models, materials and motion
+for all four pets. See [Blender production and export](blender/README.md)
+to change a pose, render the 30 fps previews or rebuild a desktop sheet.
+Run `git lfs pull` after cloning to fetch both the projects and the WebPs.
+The website uses only the packaged v3 assets.
+
 The preview starts with Renne and lets you switch among every Pet stored in this
 repository:
 
